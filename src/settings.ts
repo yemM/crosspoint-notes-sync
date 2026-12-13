@@ -1,4 +1,4 @@
-import { AbstractInputSuggest, App, Notice, PluginSettingTab, Setting, TFolder } from "obsidian";
+import { App, Notice, PluginSettingTab, SettingDefinitionItem } from "obsidian";
 import { normalizeDeviceFolder } from "./device/deviceStore";
 import { t } from "./i18n";
 import type CrossPointNotesSync from "./main";
@@ -31,32 +31,8 @@ export function historyKey(settings: Settings): string {
 	return `${normalizeVaultFolder(settings.vaultFolder)}\n${normalizeDeviceFolder(settings.deviceFolder)}`;
 }
 
-class FolderSuggest extends AbstractInputSuggest<TFolder> {
-	constructor(
-		app: App,
-		private readonly input: HTMLInputElement,
-		private readonly onPick: (path: string) => void,
-	) {
-		super(app, input);
-	}
-
-	getSuggestions(query: string): TFolder[] {
-		const lower = query.toLowerCase();
-		return this.app.vault
-			.getAllLoadedFiles()
-			.filter((f): f is TFolder => f instanceof TFolder && !f.isRoot() && f.path.toLowerCase().includes(lower))
-			.slice(0, 50);
-	}
-
-	renderSuggestion(folder: TFolder, el: HTMLElement): void {
-		el.setText(folder.path);
-	}
-
-	selectSuggestion(folder: TFolder): void {
-		this.input.value = folder.path;
-		this.onPick(folder.path);
-		this.close();
-	}
+function isSettingKey(key: string): key is keyof Settings {
+	return key in DEFAULT_DATA.settings;
 }
 
 export class SettingsTab extends PluginSettingTab {
@@ -67,74 +43,78 @@ export class SettingsTab extends PluginSettingTab {
 		super(app, plugin);
 	}
 
-	display(): void {
+	// Settings live in plugin.data.settings, next to the sync history.
+	getControlValue(key: string): unknown {
+		return isSettingKey(key) ? this.plugin.data.settings[key] : undefined;
+	}
+
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		if (!isSettingKey(key) || typeof value !== "string") return;
+		this.plugin.data.settings[key] = value;
+		await this.plugin.saveData(this.plugin.data);
+	}
+
+	getSettingDefinitions(): SettingDefinitionItem[] {
 		const s = t();
 		const settings = this.plugin.data.settings;
-		const { containerEl } = this;
-		containerEl.empty();
-
-		new Setting(containerEl)
-			.setName(s.settingVaultFolder)
-			.setDesc(s.settingVaultFolderDesc)
-			.addText((text) => {
-				text.setPlaceholder("Notes/CrossPoint").setValue(settings.vaultFolder);
-				const save = async (value: string) => {
-					settings.vaultFolder = value;
-					await this.plugin.saveData(this.plugin.data);
-				};
-				text.onChange(save);
-				new FolderSuggest(this.app, text.inputEl, (path) => void save(path));
-			});
-
-		new Setting(containerEl)
-			.setName(s.settingDeviceFolder)
-			.setDesc(s.settingDeviceFolderDesc)
-			.addText((text) =>
-				text
-					.setPlaceholder("/Ecriture")
-					.setValue(settings.deviceFolder)
-					.onChange(async (value) => {
-						settings.deviceFolder = value;
-						await this.plugin.saveData(this.plugin.data);
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName(s.settingAddress)
-			.setDesc(s.settingAddressDesc)
-			.addText((text) =>
-				text
-					.setPlaceholder(NETWORK_ADDRESS)
-					.setValue(settings.deviceAddress)
-					.onChange(async (value) => {
-						settings.deviceAddress = value;
-						await this.plugin.saveData(this.plugin.data);
-					}),
-			)
-			.addButton((button) =>
-				button.setButtonText(s.settingNetworkButton).onClick(async () => {
-					settings.deviceAddress = NETWORK_ADDRESS;
-					await this.plugin.saveData(this.plugin.data);
-					this.display();
-				}),
-			)
-			.addButton((button) =>
-				button.setButtonText(s.settingHotspotButton).onClick(async () => {
-					settings.deviceAddress = HOTSPOT_ADDRESS;
-					await this.plugin.saveData(this.plugin.data);
-					this.display();
-				}),
-			);
-
-		new Setting(containerEl).setName(s.settingResetHeading).setHeading();
-		new Setting(containerEl).setDesc(s.settingResetDesc).addButton((button) =>
-			button
-				.setButtonText(s.settingResetButton)
-				.onClick(async () => {
-					this.plugin.data.history = {};
-					await this.plugin.saveData(this.plugin.data);
-					new Notice(s.noticeHistoryCleared);
-				}),
-		);
+		return [
+			{
+				name: s.settingVaultFolder,
+				desc: s.settingVaultFolderDesc,
+				control: { type: "folder", key: "vaultFolder", placeholder: "Notes/CrossPoint" },
+			},
+			{
+				name: s.settingDeviceFolder,
+				desc: s.settingDeviceFolderDesc,
+				control: { type: "text", key: "deviceFolder", placeholder: "/Ecriture" },
+			},
+			{
+				name: s.settingAddress,
+				desc: s.settingAddressDesc,
+				render: (setting) => {
+					let input: HTMLInputElement | undefined;
+					const set = async (address: string) => {
+						await this.setControlValue("deviceAddress", address);
+						if (input) input.value = address;
+					};
+					setting
+						.addText((text) => {
+							input = text.inputEl;
+							text
+								.setPlaceholder(NETWORK_ADDRESS)
+								.setValue(settings.deviceAddress)
+								.onChange((value) => this.setControlValue("deviceAddress", value));
+						})
+						.addButton((button) =>
+							button.setButtonText(s.settingNetworkButton).onClick(() => set(NETWORK_ADDRESS)),
+						)
+						.addButton((button) =>
+							button.setButtonText(s.settingHotspotButton).onClick(() => set(HOTSPOT_ADDRESS)),
+						);
+				},
+			},
+			{
+				type: "group",
+				heading: s.settingResetHeading,
+				items: [
+					{
+						name: s.settingResetButton,
+						desc: s.settingResetDesc,
+						render: (setting) => {
+							setting.addButton((button) =>
+								button
+									.setButtonText(s.settingResetButton)
+									.setDestructive()
+									.onClick(async () => {
+										this.plugin.data.history = {};
+										await this.plugin.saveData(this.plugin.data);
+										new Notice(s.noticeHistoryCleared);
+									}),
+							);
+						},
+					},
+				],
+			},
+		];
 	}
 }

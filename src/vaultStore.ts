@@ -28,14 +28,17 @@ export class VaultStore implements NoteStore {
 	}
 
 	list(): Promise<string[]> {
+		// Walk only the synced folder, not the whole vault.
+		const folder = this.root === "" ? this.vault.getRoot() : this.vault.getFolderByPath(this.root);
+		if (!folder) return Promise.resolve([]);
 		const prefix = this.root === "" ? "" : `${this.root}/`;
-		const files = this.vault
-			.getFiles()
-			.filter((file) => file.path.startsWith(prefix))
-			.map((file) => file.path.slice(prefix.length))
-			.filter(isSyncedPath)
-			.sort();
-		return Promise.resolve(files);
+		const files: string[] = [];
+		Vault.recurseChildren(folder, (file) => {
+			if (!(file instanceof TFile)) return;
+			const relative = file.path.slice(prefix.length);
+			if (isSyncedPath(relative)) files.push(relative);
+		});
+		return Promise.resolve(files.sort());
 	}
 
 	read(path: string): Promise<string> {

@@ -1,6 +1,6 @@
 {
 	"name": "crosspoint-notes-sync",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Copy notes between an Obsidian vault folder and a CrossPoint e-reader over Wi-Fi.",
 	"main": "main.js",
 	"type": "module",
