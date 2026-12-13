@@ -1,0 +1,10 @@
+{
+	"id": "crosspoint-notes-sync",
+	"name": "CrossPoint Notes Sync",
+	"version": "0.1.0",
+	"minAppVersion": "1.8.7",
+	"description": "Copy notes between a vault folder and a CrossPoint e-reader over Wi-Fi.",
+	"author": "yemM",
+	"authorUrl": "https://github.com/yemM",
+	"isDesktopOnly": false
+}

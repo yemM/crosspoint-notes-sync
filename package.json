@@ -1,0 +1,35 @@
+{
+	"name": "crosspoint-notes-sync",
+	"version": "0.1.0",
+	"description": "Copy notes between an Obsidian vault folder and a CrossPoint e-reader over Wi-Fi.",
+	"main": "main.js",
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+		"test": "vitest run",
+		"version": "node version-bump.mjs && git add manifest.json versions.json",
+		"lint": "eslint ."
+	},
+	"keywords": [
+		"obsidian",
+		"crosspoint",
+		"xteink",
+		"e-reader",
+		"webdav"
+	],
+	"license": "MIT",
+	"devDependencies": {
+		"@eslint/js": "^9.39.5",
+		"@types/node": "^22.20.8",
+		"esbuild": "^0.28.2",
+		"eslint": "^9.39.5",
+		"eslint-plugin-obsidianmd": "^0.6.0",
+		"globals": "^17.15.0",
+		"jiti": "^2.7.0",
+		"obsidian": "^1.16.0",
+		"typescript": "~5.9",
+		"typescript-eslint": "^8.75.0",
+		"vitest": "^5.1.2"
+	}
+}
