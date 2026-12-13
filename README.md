@@ -41,6 +41,17 @@ next run:
 Deletions and renames are never copied. A file that exists on one side only
 after being deleted or renamed on the other is listed in the result.
 
+## Network use
+
+The plugin needs network access to reach your CrossPoint device. It only
+connects to the device address set in the plugin settings (by default
+`crosspoint.local`, or `192.168.4.1` on the device hotspot), and only when you
+run one of the two commands.
+
+It reads and writes the synced notes through the device's WebDAV file
+transfer server, over plain HTTP on your local network. It does not contact
+any internet service, needs no account, and collects no telemetry.
+
 ## Mobile
 
 The plugin works on Obsidian for iOS and iPadOS. iOS asks for permission to
